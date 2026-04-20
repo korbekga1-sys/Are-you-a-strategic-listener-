@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Listening Skills Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,700;0,900;1,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdf6ec;
+    --card: #fff;
+    --ink: #1a1207;
+    --muted: #8a7a62;
+    --border: #e8ddd0;
+    --a: #e84040;
+    --b: #2563eb;
+    --c: #d97706;
+    --d: #16a34a;
+    --correct-bg: #d1fae5;
+    --correct-border: #16a34a;
+    --wrong-bg: #fee2e2;
+    --wrong-border: #e84040;
+    --progress: #e84040;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* ── SPLASH SCREEN ── */
+  #splash {
+    width: 100%; min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+  #splash::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(232,64,64,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(37,99,235,0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .splash-emoji { font-size: 72px; margin-bottom: 24px; animation: bounce 2s infinite; }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  .splash-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.05;
+    max-width: 700px;
+  }
+  .splash-title em { font-style: italic; color: var(--a); }
+
+  .splash-sub {
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 1.05rem;
+    max-width: 500px;
+    line-height: 1.6;
+  }
+
+  .splash-stats {
+    display: flex; gap: 16px; margin-top: 36px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .stat-pill {
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 50px;
+    padding: 10px 22px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .stat-pill span { color: var(--a); }
+
+  .start-btn {
+    margin-top: 40px;
+    background: var(--ink);
+    color: white;
+    font-family: 'Fraunces', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    padding: 18px 56px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(26,18,7,0.2);
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.01em;
+  }
+  .start-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(26,18,7,0.25); }
+  .start-btn:active { transform: translateY(0); }
+
+  /* ── QUIZ SCREEN ── */
+  #quiz {
+    display: none;
+    width: 100%; min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Progress bar */
+  .progress-bar-wrap {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--a);
+    transition: width 0.5s ease;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .quiz-inner {
+    width: 100%;
+    max-width: 860px;
+    padding: 36px 24px 80px;
+  }
+
+  /* Top bar */
+  .quiz-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+  }
+  .q-counter {
+    font-family: 'Fraunces', serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .score-display {
+    background: var(--ink);
+    color: white;
+    border-radius: 50px;
+    padding: 6px 20px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.02em;
+  }
+  .score-display span { color: #fbbf24; }
+
+  /* Timer */
+  .timer-ring-wrap {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .timer-circle {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+    font-size: 1rem;
+    color: var(--ink);
+    transition: border-color 0.3s, color 0.3s;
+    position: relative;
+  }
+  .timer-circle.urgent { border-color: var(--a); color: var(--a); animation: pulse-timer 0.5s infinite; }
+  @keyframes pulse-timer { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+  /* Difficulty badge */
+  .diff-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+  .diff-badge.easy { background: #d1fae5; color: #065f46; }
+  .diff-badge.medium { background: #fef3c7; color: #92400e; }
+  .diff-badge.hard { background: #fee2e2; color: #991b1b; }
+
+  /* Question card */
+  .question-card {
+    background: white;
+    border: 2px solid var(--border);
+    border-radius: 24px;
+    padding: 36px 40px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    animation: slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(28px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .topic-tag {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 14px;
+  }
+  .question-text {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+
+  /* Answer grid */
+  .answers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 580px) { .answers-grid { grid-template-columns: 1fr; } }
+
+  .answer-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    border: 2.5px solid var(--border);
+    background: white;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--ink);
+    transition: transform 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .answer-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+  }
+  .answer-btn:disabled { cursor: default; }
+
+  .answer-btn[data-letter="A"]:hover:not(:disabled) { border-color: var(--a); }
+  .answer-btn[data-letter="B"]:hover:not(:disabled) { border-color: var(--b); }
+  .answer-btn[data-letter="C"]:hover:not(:disabled) { border-color: var(--c); }
+  .answer-btn[data-letter="D"]:hover:not(:disabled) { border-color: var(--d); }
+
+  .letter-badge {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.85rem;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .answer-btn[data-letter="A"] .letter-badge { background: #fee2e2; color: var(--a); }
+  .answer-btn[data-letter="B"] .letter-badge { background: #dbeafe; color: var(--b); }
+  .answer-btn[data-letter="C"] .letter-badge { background: #fef3c7; color: var(--c); }
+  .answer-btn[data-letter="D"] .letter-badge { background: #dcfce7; color: var(--d); }
+
+  /* Answer states */
+  .answer-btn.correct-pick {
+    border-color: var(--correct-border);
+    background: var(--correct-bg);
+    animation: correctPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes correctPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+  .answer-btn.wrong-pick {
+    border-color: var(--wrong-border);
+    background: var(--wrong-bg);
+    animation: shake 0.4s;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  .answer-btn.reveal-correct {
+    border-color: var(--correct-border);
+    background: var(--correct-bg);
+  }
+
+  /* Feedback panel */
+  .feedback-panel {
+    display: none;
+    background: white;
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.35s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .feedback-panel.show { display: block; }
+  .feedback-header {
+    font-family: 'Fraunces', serif;
+    font-size: 1.2rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+  .feedback-header.correct { color: #065f46; }
+  .feedback-header.wrong { color: #991b1b; }
+  .feedback-explanation {
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  /* Next button */
+  .next-btn {
+    display: none;
+    width: 100%;
+    padding: 18px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    font-family: 'Fraunces', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    letter-spacing: 0.02em;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  }
+  .next-btn.show { display: block; animation: fadeUp 0.3s ease; }
+  .next-btn:hover { transform: translateY(-2px); }
+
+  /* ── RESULTS SCREEN ── */
+  #results {
+    display: none;
+    width: 100%; min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px;
+    text-align: center;
+  }
+  .results-emoji { font-size: 80px; margin-bottom: 20px; }
+  .results-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .results-score-big {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(3rem, 10vw, 6rem);
+    font-weight: 900;
+    color: var(--a);
+    line-height: 1;
+    margin: 20px 0;
+  }
+  .results-sub {
+    color: var(--muted);
+    font-size: 1rem;
+    margin-bottom: 40px;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.6;
+  }
+
+  .results-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 600px;
+    margin: 0 auto 40px;
+  }
+  @media (max-width: 480px) { .results-breakdown { grid-template-columns: 1fr; } }
+
+  .breakdown-card {
+    background: white;
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 12px;
+  }
+  .breakdown-num {
+    font-family: 'Fraunces', serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .breakdown-num.green { color: #16a34a; }
+  .breakdown-num.red { color: var(--a); }
+  .breakdown-num.amber { color: var(--c); }
+  .breakdown-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .retry-btn {
+    background: var(--ink);
+    color: white;
+    font-family: 'Fraunces', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    padding: 16px 48px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    transition: transform 0.15s;
+  }
+  .retry-btn:hover { transform: translateY(-3px); }
+
+  /* Confetti canvas */
+  #confetti-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* Decorative background blobs */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob-1 { width: 400px; height: 400px; background: #fca5a5; top: -100px; right: -100px; }
+  .blob-2 { width: 300px; height: 300px; background: #93c5fd; bottom: -80px; left: -80px; }
+
+  .screen-active { display: flex !important; }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-emoji">🎧</div>
+  <h1 class="splash-title">Are You a <em>Strategic</em> Listener?</h1>
+  <p class="splash-sub">A hands-on quiz based on Teaching Skills — Listening I & II. 15 questions, instant feedback, real explanations.</p>
+  <div class="splash-stats">
+    <div class="stat-pill"><span>15</span> Questions</div>
+    <div class="stat-pill"><span>Mixed</span> Difficulty</div>
+    <div class="stat-pill"><span>30 sec</span> Per Question</div>
+    <div class="stat-pill"><span>Instant</span> Feedback</div>
+  </div>
+  <button class="start-btn" onclick="startQuiz()">Start the Quiz →</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz">
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+
+  <div class="quiz-inner">
+    <div class="quiz-topbar">
+      <div class="q-counter" id="qCounter">Question 1 of 15</div>
+      <div class="timer-ring-wrap">
+        <div class="timer-circle" id="timerCircle">30</div>
+      </div>
+      <div class="score-display">Score: <span id="scoreDisplay">0</span></div>
+    </div>
+
+    <div class="question-card" id="questionCard">
+      <div class="diff-badge" id="diffBadge"></div>
+      <div class="topic-tag" id="topicTag"></div>
+      <div class="question-text" id="questionText"></div>
+    </div>
+
+    <div class="answers-grid" id="answersGrid"></div>
+
+    <div class="feedback-panel" id="feedbackPanel">
+      <div class="feedback-header" id="feedbackHeader"></div>
+      <div class="feedback-explanation" id="feedbackExplanation"></div>
+    </div>
+
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results">
+  <div class="results-emoji" id="resultsEmoji">🎉</div>
+  <div class="results-title" id="resultsTitle">Well done!</div>
+  <div class="results-score-big" id="resultsScore">12/15</div>
+  <p class="results-sub" id="resultsSub">You clearly paid attention in class!</p>
+  <div class="results-breakdown">
+    <div class="breakdown-card">
+      <div class="breakdown-num green" id="bdCorrect">0</div>
+      <div class="breakdown-label">Correct</div>
+    </div>
+    <div class="breakdown-card">
+      <div class="breakdown-num red" id="bdWrong">0</div>
+      <div class="breakdown-label">Wrong</div>
+    </div>
+    <div class="breakdown-card">
+      <div class="breakdown-num amber" id="bdTime">0</div>
+      <div class="breakdown-label">Timed Out</div>
+    </div>
+  </div>
+  <button class="retry-btn" onclick="retryQuiz()">Try Again 🔄</button>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "According to Lee & Delmar (1993), what percentage of daily communication time is spent on listening?",
+    options: ["45%", "30%", "60%", "16%"],
+    correct: 0,
+    diff: "easy",
+    topic: "Listening I · Key Statistics",
+    explanation: "Listening accounts for 45% of communication time — the largest share — followed by speaking (30%), reading (16%), and writing (9%). Yet most of us are poor listeners!"
+  },
+  {
+    q: "Listening comprehension is sometimes called 'The Cinderella Skill.' What does this metaphor suggest?",
+    options: ["It is neglected despite being the most important skill", "It is beautiful but impossible to assess", "It develops naturally without instruction", "It is only relevant in fairy-tale classroom contexts"],
+    correct: 0,
+    diff: "easy",
+    topic: "Listening I · Definition",
+    explanation: "Like Cinderella, listening comprehension is overlooked and undervalued despite its central importance — hence 'the neglected stepchild' of language skills (Spear-Swerling, 2016)."
+  },
+  {
+    q: "According to Buck (2001), listening is best described as…",
+    options: ["An active receptive skill requiring mental effort equal to speaking", "A passive skill that happens automatically without attention", "A productive skill closely related to writing", "A purely phonological decoding process"],
+    correct: 0,
+    diff: "easy",
+    topic: "Listening I · Nature of Listening",
+    explanation: "Listening is NOT passive. Buck (2001) emphasises it is an active receptive skill requiring as much attention and cognitive work as speaking. It involves speech decoding AND comprehending."
+  },
+  {
+    q: "Bodie (2016) describes listening as a multidimensional construct. Which THREE process types does it include?",
+    options: ["Affective, behavioural, and cognitive processes", "Phonological, lexical, and syntactic processes", "Pre-, while-, and post-listening processes", "Decoding, encoding, and inferencing processes"],
+    correct: 0,
+    diff: "medium",
+    topic: "Listening I · Complexity of Listening",
+    explanation: "Bodie identifies: (a) affective — motivation to attend; (b) behavioural — verbal/nonverbal feedback; (c) cognitive — attending, understanding, interpreting. These three layers make listening complex and teachable."
+  },
+  {
+    q: "In the Bottom-Up processing model, how does the listener build meaning?",
+    options: ["From sounds and words upward to meaning (language → meaning)", "From background knowledge downward to decode language (meaning → language)", "From the speaker's emotions outward to context", "From vocabulary lists inward to phonemes"],
+    correct: 0,
+    diff: "medium",
+    topic: "Listening I · Processing Models",
+    explanation: "Bottom-Up = language to meaning. The listener decodes sound by sound, word by word. Typical activities: dictation, gap-fills, word stress exercises. It is cognitively stressful for L2 learners."
+  },
+  {
+    q: "A friend tells you about a disastrous holiday. What kind of listening are you PRIMARILY doing?",
+    options: ["Top-Down — using context, schema and inference to follow the gist", "Bottom-Up — decoding every word carefully for accuracy", "Interactive — combining top-down and bottom-up equally", "Selective — scanning for specific dates and numbers"],
+    correct: 0,
+    diff: "medium",
+    topic: "Listening I · Top-Down vs Bottom-Up",
+    explanation: "Holiday anecdotes = Top-Down listening. You use prior knowledge (social context, narrative schema) to construct meaning. Contrast with following directions to a party — that needs precise Bottom-Up decoding."
+  },
+  {
+    q: "What is the PRIMARY goal of the Pre-Listening stage in a PDP lesson framework?",
+    options: ["Activate schema and contextualise the text before students hear it", "Give students the transcript so they can read while listening", "Check answers and provide the answer key", "Run a grammar exercise based on the target structure"],
+    correct: 0,
+    diff: "easy",
+    topic: "Listening I · PDP Stages",
+    explanation: "Pre-Listening prepares learners for what they are about to hear — activating existing knowledge, introducing necessary vocabulary, and contextualising the text. It lowers anxiety and improves comprehension."
+  },
+  {
+    q: "Field (2008) argued that the core problem in listening pedagogy has been treating it as what?",
+    options: ["A test of comprehension rather than a skill to be actively developed", "A speaking sub-skill that develops automatically with output practice", "A top-down skill that ignores phonological features", "A cultural product that cannot be taught in the classroom"],
+    correct: 0,
+    diff: "medium",
+    topic: "Listening II · Why Listening is Neglected",
+    explanation: "Field's key critique: Listen → Answer questions → right or wrong. This tests memory and comprehension, not the listening process itself. The 'traditional failure' never taught students HOW to listen."
+  },
+  {
+    q: "What is the essential difference between the Product Approach and the Process Approach to listening?",
+    options: ["Product tests right/wrong answers; Process focuses on HOW students listen and develop strategies", "Product uses authentic texts; Process uses scripted recordings only", "Product is used at pre-listening; Process is used at post-listening", "Product is top-down; Process is exclusively bottom-up"],
+    correct: 0,
+    diff: "medium",
+    topic: "Listening II · Approaches to Teaching",
+    explanation: "The product approach treats listening as a passive, test-like activity (Dickensian 'empty vessels'). The process approach, favoured by Brown (1990) and others, sees listening as active interpretation and teaches the mental mechanics."
+  },
+  {
+    q: "The Strategy-Based Approach (Mendelsohn, 1994) focuses on THREE key strategies. Which set is correct?",
+    options: ["Metacognition, Prediction, and Inference", "Dictation, Gap-fill, and Note-taking", "Decoding, Encoding, and Reconstruction", "Pre-listening, While-listening, and Post-listening"],
+    correct: 0,
+    diff: "hard",
+    topic: "Listening II · Strategy-Based Approach",
+    explanation: "SBA's three pillars: Metacognition (monitoring your own comprehension), Prediction (anticipating what comes next), and Inference (constructing meaning from context). These make the 'invisible' mental work of good listeners visible."
+  },
+  {
+    q: "Why does the SBA recommend ALWAYS starting a listening lesson with Top-Down cues rather than Bottom-Up decoding?",
+    options: ["To lower learner anxiety by providing a global frame before demanding precise decoding", "Because top-down listening is inherently more accurate in L2 contexts", "To avoid using authentic materials too early in the lesson", "Because grammar should be established before phonology is addressed"],
+    correct: 0,
+    diff: "hard",
+    topic: "Listening II · SBA · Anxiety",
+    explanation: "Bottom-Up is stressful — decoding sounds and words without context creates anxiety. By first giving global cues (setting, relationship, topic), teachers frame the text and lower the cognitive load, making Bottom-Up work less threatening."
+  },
+  {
+    q: "According to Rubin (1994) & Lynch (1998), which feature makes a listening text EASIER for ESL learners?",
+    options: ["Events are narrated in the same order they actually occurred", "There are many characters and objects to create richness", "The topic is unfamiliar, creating curiosity and engagement", "The inferences required are surprising and unpredictable"],
+    correct: 0,
+    diff: "hard",
+    topic: "Listening II · Text Difficulty",
+    explanation: "Chronological order reduces cognitive load. Non-linear storytelling (flashbacks, jumps in time) forces learners to reconstruct the timeline while simultaneously decoding — massively increasing difficulty."
+  },
+  {
+    q: "When providing success criteria before a listening task, which THREE effects does the research identify?",
+    options: ["Student anxiety decreases, agency increases, and feedback becomes more specific", "Vocabulary scores improve, speaking fluency rises, and grammar errors decrease", "Students listen more times, take more notes, and guess less often", "Test performance improves, motivation rises, and errors disappear"],
+    correct: 0,
+    diff: "hard",
+    topic: "Listening II · Success Criteria",
+    explanation: "Clear success criteria (e.g. 'Success today = identifying the speaker's tone') transform assessment into a teaching tool. Students know what to focus on, take ownership of their progress, and teachers can give targeted process feedback."
+  },
+  {
+    q: "In Lund's (1990) listener response taxonomy, a Jigsaw Listening task — where students hear different parts and exchange information — best maps to which response type?",
+    options: ["Conversing — interactive exchange where sharing indicates successful processing", "Duplicating — replicating the message verbatim in L2", "Condensing — producing outlines and structured notes", "Doing — physical TPR-style responses to commands"],
+    correct: 0,
+    diff: "hard",
+    topic: "Listening II · Lund's Taxonomy",
+    explanation: "Jigsaw listening = Conversing. The information-gap exchange between students demonstrates comprehension more authentically than answering questions alone, and integrates listening with speaking as a social event."
+  },
+  {
+    q: "A high-quality listening activity should be Purposeful, Active, and Scaffolded. What does 'Active' specifically mean in this context?",
+    options: ["It requires a cognitive operation (classifying, predicting, summarising) — not just passive reception", "Students must move around the classroom and interact physically", "The audio material must be unscripted and authentic", "Students listen without any pre-teaching of vocabulary"],
+    correct: 0,
+    diff: "medium",
+    topic: "Listening II · Designing Good Activities",
+    explanation: "Active ≠ physically moving. It means the task requires cognitive work — classifying, predicting, note-taking, problem-solving. This is what separates genuine listening pedagogy from the old 'listen and answer' test model."
+  }
+];
+
+let current = 0;
+let score = 0;
+let timedOut = 0;
+let wrong = 0;
+let timer = null;
+let timeLeft = 30;
+let answered = false;
+let shuffled = [];
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function startQuiz() {
+  shuffled = shuffle(QUESTIONS);
+  current = 0; score = 0; timedOut = 0; wrong = 0;
+  document.getElementById('splash').style.display = 'none';
+  const quiz = document.getElementById('quiz');
+  quiz.style.display = 'flex';
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  clearInterval(timer);
+  timeLeft = 30;
+
+  const q = shuffled[current];
+  const total = shuffled.length;
+
+  // Progress
+  document.getElementById('progressFill').style.width = ((current / total) * 100) + '%';
+  document.getElementById('qCounter').textContent = `Question ${current + 1} of ${total}`;
+  document.getElementById('scoreDisplay').textContent = score;
+
+  // Timer
+  const tc = document.getElementById('timerCircle');
+  tc.textContent = timeLeft;
+  tc.classList.remove('urgent');
+  timer = setInterval(() => {
+    timeLeft--;
+    tc.textContent = timeLeft;
+    if (timeLeft <= 10) tc.classList.add('urgent');
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      timedOut++;
+      revealTimeout();
+    }
+  }, 1000);
+
+  // Diff badge
+  const db = document.getElementById('diffBadge');
+  db.className = 'diff-badge ' + q.diff;
+  const icons = { easy: '🟢', medium: '🟡', hard: '🔴' };
+  db.textContent = icons[q.diff] + ' ' + q.diff.charAt(0).toUpperCase() + q.diff.slice(1);
+
+  document.getElementById('topicTag').textContent = q.topic;
+  document.getElementById('questionText').textContent = q.q;
+
+  // Animate card
+  const card = document.getElementById('questionCard');
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = 'slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+
+  // Shuffle answer options and track new correct index
+  const correctText = q.options[q.correct];
+  const shuffledOptions = shuffle(q.options);
+  const newCorrectIdx = shuffledOptions.indexOf(correctText);
+
+  const grid = document.getElementById('answersGrid');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  shuffledOptions.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.dataset.letter = letters[i];
+    btn.dataset.index = i;
+    btn.innerHTML = `<span class="letter-badge">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(i, newCorrectIdx);
+    grid.appendChild(btn);
+  });
+
+  // Hide feedback + next
+  document.getElementById('feedbackPanel').classList.remove('show');
+  document.getElementById('nextBtn').classList.remove('show');
+}
+
+function selectAnswer(idx, correctIdx) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timer);
+
+  const q = shuffled[current];
+  const btns = document.querySelectorAll('.answer-btn');
+  btns.forEach(b => b.disabled = true);
+
+  if (idx === correctIdx) {
+    score++;
+    btns[idx].classList.add('correct-pick');
+    showFeedback(true, q.explanation);
+  } else {
+    wrong++;
+    btns[idx].classList.add('wrong-pick');
+    btns[correctIdx].classList.add('reveal-correct');
+    showFeedback(false, q.explanation);
+  }
+
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+// Store correctIdx for timeout reveal
+let currentCorrectIdx = 0;
+
+function revealTimeout() {
+  answered = true;
+  const btns = document.querySelectorAll('.answer-btn');
+  btns.forEach(b => b.disabled = true);
+  // find which button has the correct text
+  const q = shuffled[current];
+  const correctText = q.options[q.correct];
+  btns.forEach(b => {
+    if (b.querySelector('span:last-child').textContent === correctText) {
+      b.classList.add('reveal-correct');
+    }
+  });
+  showFeedback(false, '⏱ Time\'s up! ' + q.explanation);
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function showFeedback(isCorrect, explanation) {
+  const panel = document.getElementById('feedbackPanel');
+  const header = document.getElementById('feedbackHeader');
+  const exp = document.getElementById('feedbackExplanation');
+  panel.classList.add('show');
+
+  if (isCorrect) {
+    const msgs = ['🎉 Correct!', '✅ Spot on!', '💡 Exactly right!', '🌟 Well done!', '🔥 Perfect!'];
+    header.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+    header.className = 'feedback-header correct';
+  } else {
+    const msgs = ['❌ Not quite.', '🤔 Close, but no.', '💭 Not this time.', '📖 Good to know!'];
+    header.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+    header.className = 'feedback-header wrong';
+  }
+  exp.textContent = explanation;
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= shuffled.length) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz').style.display = 'none';
+  const results = document.getElementById('results');
+  results.style.display = 'flex';
+
+  const total = shuffled.length;
+  const pct = Math.round((score / total) * 100);
+
+  document.getElementById('resultsScore').textContent = `${score}/${total}`;
+  document.getElementById('bdCorrect').textContent = score;
+  document.getElementById('bdWrong').textContent = wrong;
+  document.getElementById('bdTime').textContent = timedOut;
+
+  let emoji, title, sub;
+  if (pct >= 87) {
+    emoji = '🏆'; title = 'Outstanding!';
+    sub = `${pct}% — You have mastered the theory of teaching listening. Mendelsohn would be proud.`;
+  } else if (pct >= 67) {
+    emoji = '🎉'; title = 'Great Work!';
+    sub = `${pct}% — Solid understanding of listening pedagogy. A few areas still to consolidate.`;
+  } else if (pct >= 47) {
+    emoji = '📚'; title = 'Keep Going!';
+    sub = `${pct}% — You know the basics but some key concepts need more attention. Review and retry!`;
+  } else {
+    emoji = '🎧'; title = 'Let\'s Study More!';
+    sub = `${pct}% — Time to revisit those slides! The SBA and PDP framework are great places to start.`;
+  }
+
+  document.getElementById('resultsEmoji').textContent = emoji;
+  document.getElementById('resultsTitle').textContent = title;
+  document.getElementById('resultsSub').textContent = sub;
+
+  if (pct >= 67) launchConfetti();
+}
+
+function retryQuiz() {
+  document.getElementById('results').style.display = 'none';
+  startQuiz();
+}
+
+// Confetti
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#e84040','#2563eb','#d97706','#16a34a','#f59e0b','#8b5cf6'];
+  const pieces = Array.from({length: 120}, () => ({
+    x: Math.random() * canvas.width,
+    y: -20,
+    w: Math.random() * 10 + 6,
+    h: Math.random() * 5 + 4,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * 360,
+    rotSpeed: (Math.random() - 0.5) * 6,
+    vx: (Math.random() - 0.5) * 3,
+    vy: Math.random() * 3 + 2
+  }));
+
+  let frame;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    pieces.forEach(p => {
+      if (p.y < canvas.height + 20) { alive = true; }
+      p.x += p.vx; p.y += p.vy; p.rot += p.rotSpeed;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    if (alive) frame = requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+  setTimeout(() => { cancelAnimationFrame(frame); ctx.clearRect(0,0,canvas.width,canvas.height); }, 4000);
+}
+</script>
+</body>
+</html>
